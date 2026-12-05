@@ -1,0 +1,67 @@
+@startuml Makanak_Use_Case_Diagram
+title Makanak – Use Case Diagram
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor #F7FBFF
+  BorderColor #2E5C8A
+}
+
+actor "Student" as Student
+actor "University Staff" as Staff
+actor "Administrator" as Admin
+
+rectangle "Makanak – University Space Booking System" {
+
+  ' ---- Main use cases ----
+  usecase "Search Available Spaces" as UC01
+  usecase "Book a Space" as UC02
+  usecase "Manage Spaces" as UC03
+
+  ' ---- Supporting use cases (Student) ----
+  usecase "Check Availability" as UC04
+  usecase "View Space Details" as UC05
+  usecase "View My Bookings" as UC06
+  usecase "Cancel Booking" as UC07
+
+  ' ---- Supporting use cases (Staff) ----
+  usecase "Set Availability Schedule" as UC08
+  usecase "Manage Bookings" as UC09
+  usecase "Approve or Reject Booking" as UC10
+
+  ' ---- Administrator use cases ----
+  usecase "Manage Users and Permissions" as UC11
+  usecase "Manage System Settings" as UC12
+  usecase "Monitor System Activity" as UC13
+}
+
+' ---- Actor associations ----
+Student --> UC01
+Student --> UC02
+Student --> UC06
+
+Staff --> UC03
+Staff --> UC09
+
+Admin --> UC11
+Admin --> UC12
+Admin --> UC13
+
+' ---- <<include>> relationships ----
+UC01 .> UC04 : <<include>>
+UC02 .> UC04 : <<include>>
+
+' ---- <<extend>> relationships ----
+UC05 .> UC01 : <<extend>>
+UC07 .> UC06 : <<extend>>
+UC08 .> UC03 : <<extend>>
+UC10 .> UC09 : <<extend>>
+note on link : condition: {booking status = PENDING}
+
+note as N1
+  All use cases require the actor to be
+  signed in (FR-01). Authentication is
+  therefore a precondition, not a use case.
+end note
+@enduml

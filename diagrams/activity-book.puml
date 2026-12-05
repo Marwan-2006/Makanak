@@ -1,0 +1,65 @@
+@startuml Makanak_Activity_Book_a_Space
+title Activity Diagram – Book a Space (UC-02)
+skinparam shadowing false
+skinparam ActivityBackgroundColor #F7FBFF
+skinparam ActivityBorderColor #2E5C8A
+
+|Student|
+start
+:Select a space and a\nstart and end date/time;
+
+|System|
+:Check availability of the interval\n(Include: Check Availability);
+
+if (Interval inside a TimeSlot\nand free of overlaps?) then (no)
+  :Display "Interval not available";
+  stop
+else (yes)
+endif
+
+|Student|
+:Enter purpose and number of attendees;
+:Submit booking request;
+
+|System|
+:Validate booking rules\n(capacity, maximum duration,\nadvance window, active-booking limit);
+
+if (All rules satisfied?) then (no)
+  :Display the violated rule;
+  stop
+else (yes)
+endif
+
+:Save booking inside a transaction\n(database re-checks overlap);
+
+if (Overlap detected at save time?) then (yes)
+  :Display "Space was just booked\nby someone else";
+  stop
+else (no)
+endif
+
+if (Space approval mode?) then (AUTO)
+  :Create booking with status CONFIRMED;
+else (REQUIRES_APPROVAL)
+  :Create booking with status PENDING;
+  :Notify the responsible staff member;
+  |Staff|
+  :Review the booking request;
+  if (Approve request?) then (yes)
+    |System|
+    :Set status to CONFIRMED;
+  else (no)
+    |System|
+    :Set status to REJECTED\nand record the reason;
+    :Notify the student of the rejection;
+    stop
+  endif
+endif
+
+:Notify the student of the confirmation;
+:Write the action to the activity log;
+
+|Student|
+:View booking confirmation;
+stop
+@enduml

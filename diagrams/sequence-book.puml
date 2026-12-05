@@ -1,0 +1,88 @@
+@startuml Makanak_Sequence_Book_a_Space
+title Sequence Diagram – Book a Space (UC-02)
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Student
+boundary ":BookingPage" as UI
+control ":BookingController" as Ctrl
+entity ":Space" as Space
+entity ":SystemSetting" as Set
+entity ":Booking" as Bk
+entity ":Notification" as Notif
+database ":Database" as DB
+
+Student -> UI : selectSpace(spaceId),\nselectInterval(start, end)
+activate UI
+UI -> Ctrl : checkAvailability(spaceId, start, end)
+activate Ctrl
+Ctrl -> Space : isAvailable(start, end)
+activate Space
+Space -> DB : SELECT time_slots of the space\nfor the day
+DB --> Space : time slots
+Space -> DB : SELECT overlapping bookings\nWHERE status IN (PENDING, CONFIRMED)
+DB --> Space : overlapping bookings
+Space --> Ctrl : available
+deactivate Space
+
+alt interval not available
+  Ctrl --> UI : unavailable
+  UI --> Student : display "Interval not available"
+else interval available
+  Ctrl --> UI : available
+  UI --> Student : display booking form
+  Student -> UI : enter purpose, attendeesCount;\nsubmit
+  UI -> Ctrl : submitBooking(spaceId, start, end,\npurpose, attendeesCount)
+  Ctrl -> Set : getBookingRules()
+  activate Set
+  Set -> DB : SELECT system_settings
+  DB --> Set : rule values
+  Set --> Ctrl : rules
+  deactivate Set
+  Ctrl -> Bk : create(student, space, start, end,\npurpose, attendeesCount)
+  activate Bk
+  Bk -> Bk : validateRules(rules)
+  Bk -> DB : SELECT COUNT of the student's active bookings
+  DB --> Bk : activeCount
+
+  alt a rule is violated
+    Bk --> Ctrl : ruleViolation(reason)
+    Ctrl --> UI : error(reason)
+    UI --> Student : display the violated rule
+  else rules satisfied
+    alt space.approvalMode = AUTO
+      Bk -> Bk : confirm()
+    else space.approvalMode = REQUIRES_APPROVAL
+      Bk -> Bk : markPending()
+    end
+    Bk -> DB : INSERT booking (status)
+    alt overlap rejected by database constraint
+      DB --> Bk : constraint violation
+      Bk --> Ctrl : conflict
+      Ctrl --> UI : error("Space was just booked")
+      UI --> Student : display conflict message
+    else saved
+      DB --> Bk : bookingId
+      Bk -> Notif : create(recipient, booking, message)
+      activate Notif
+      note right of Notif
+        recipient = student (CONFIRMED)
+        recipient = responsible staff (PENDING)
+      end note
+      Notif -> DB : INSERT notification
+      DB --> Notif : ok
+      Notif --> Bk : notification
+      deactivate Notif
+      Bk -> DB : INSERT activity_logs (BOOKING_CREATED)
+      DB --> Bk : ok
+      Bk --> Ctrl : booking
+      deactivate Bk
+      Ctrl --> UI : bookingResult(status)
+      UI --> Student : display booking confirmation\n(CONFIRMED or PENDING)
+    end
+  end
+end
+deactivate Ctrl
+deactivate UI
+@enduml

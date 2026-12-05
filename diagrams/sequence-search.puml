@@ -1,0 +1,69 @@
+@startuml Makanak_Sequence_Search_Available_Spaces
+title Sequence Diagram – Search Available Spaces (UC-01)
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Student
+boundary ":SearchPage" as UI
+control ":SearchController" as Ctrl
+entity ":SearchCriteria" as Crit
+entity ":Space" as Space
+database ":Database" as DB
+
+Student -> UI : enterCriteria(date, fromTime, toTime,\nspaceType, minCapacity, building)
+activate UI
+UI -> Ctrl : searchSpaces(criteria)
+activate Ctrl
+Ctrl -> Crit : validate()
+activate Crit
+Crit --> Ctrl : isValid
+deactivate Crit
+
+alt criteria invalid
+  Ctrl --> UI : validationError(message)
+  UI --> Student : display validation message
+else criteria valid
+  Ctrl -> Space : findAvailable(criteria)
+  activate Space
+  Space -> DB : SELECT active spaces matching\nspace_type, capacity, building
+  activate DB
+  DB --> Space : candidate spaces
+  deactivate DB
+  Space -> DB : SELECT time_slots of candidates\nfor the requested day
+  activate DB
+  DB --> Space : time slots
+  deactivate DB
+  Space -> DB : SELECT bookings overlapping the interval\nWHERE status IN (PENDING, CONFIRMED)
+  activate DB
+  DB --> Space : overlapping bookings
+  deactivate DB
+  Space -> Space : keep spaces covered by a TimeSlot\nand free of overlapping bookings
+  Space --> Ctrl : availableSpaces
+  deactivate Space
+
+  alt availableSpaces not empty
+    Ctrl --> UI : availableSpaces
+    UI --> Student : display results list
+    opt student opens a space
+      Student -> UI : selectSpace(spaceId)
+      UI -> Ctrl : getSpaceDetails(spaceId)
+      Ctrl -> Space : getTimeSlots(day), getBookingsOn(date)
+      activate Space
+      Space -> DB : SELECT space, time_slots, bookings
+      activate DB
+      DB --> Space : space data
+      deactivate DB
+      Space --> Ctrl : details and free times
+      deactivate Space
+      Ctrl --> UI : spaceDetails
+      UI --> Student : display details and available times
+    end
+  else no spaces found
+    Ctrl --> UI : emptyResult
+    UI --> Student : display "No spaces available"
+  end
+end
+deactivate Ctrl
+deactivate UI
+@enduml

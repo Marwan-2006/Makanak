@@ -1,0 +1,46 @@
+@startuml Makanak_Activity_Search_Available_Spaces
+title Activity Diagram – Search Available Spaces (UC-01)
+skinparam shadowing false
+skinparam ActivityBackgroundColor #F7FBFF
+skinparam ActivityBorderColor #2E5C8A
+
+|Student|
+start
+:Open the Search Spaces page;
+
+repeat
+  :Enter search criteria\n(date, time range, optional type,\nminimum capacity, building);
+  |System|
+  :Validate criteria\n(date and time range present,\nstart time before end time,\ndate within booking window);
+  if (Criteria valid?) then (no)
+    :Display validation message;
+  else (yes)
+  endif
+  |Student|
+repeat while (Criteria valid?) is (no) not (yes)
+
+|System|
+:Query active spaces that match\ntype, capacity and building;
+
+if (Data retrieved successfully?) then (no)
+  :Display "Service temporarily unavailable";
+  stop
+else (yes)
+endif
+
+:Keep spaces whose TimeSlots cover the\nrequested interval and that have no\nPENDING or CONFIRMED overlapping booking;
+
+if (At least one space available?) then (yes)
+  :Display results (name, type, capacity,\nlocation, approval mode);
+  |Student|
+  if (Open a space's details?) then (yes)
+    |System|
+    :Display space details,\nfacilities and available times;
+  else (no)
+  endif
+else (no)
+  :Display "No spaces available" message\nand suggest changing the criteria;
+endif
+
+stop
+@enduml
