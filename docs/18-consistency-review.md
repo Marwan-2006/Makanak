@@ -31,7 +31,7 @@
 | Overlap rule: same wording in D5, FR-10, NFR-03, UC-02 (E2), activity diagram and the `EXCLUDE` constraint, including half-open intervals and exclusion of `REJECTED`/`CANCELLED` | Consistent |
 | `Administrator` has no table by design (D11), which is stated in the ERD and database sections | Documented |
 | No use case exists for Login; authentication is declared as a precondition | Documented |
-| Excluded by the brief: test cases and UI designs | Respected. A simple Python console application was added afterwards on request (folder `app/`); it follows decisions D1 to D11 and the documents above are unchanged. |
+| Excluded by the brief: test cases and UI designs | Respected. A browser-based web app (`index.html`) was added afterwards on request; it follows decisions D1 to D11 and the documents above are unchanged. |
 
 ## 3. Validation of diagram sources
 - All six PlantUML diagrams (use case, two activity, two sequence, class) were rendered with PlantUML 1.2024.7 without syntax errors.
