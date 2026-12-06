@@ -1,0 +1,18 @@
+"""Password hashing (salted PBKDF2) - satisfies NFR-01: passwords are never stored in plain text."""
+import hashlib
+import hmac
+import os
+
+ITERATIONS = 100_000
+
+
+def hash_password(password):
+    salt = os.urandom(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, ITERATIONS)
+    return salt.hex() + "$" + digest.hex()
+
+
+def verify_password(password, stored):
+    salt_hex, digest_hex = stored.split("$")
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), ITERATIONS)
+    return hmac.compare_digest(digest.hex(), digest_hex)

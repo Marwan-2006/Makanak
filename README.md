@@ -2,7 +2,7 @@
 
 Software Engineering **Analysis and Design** project: a centralized system that lets students at Egyptian universities find and book study rooms, meeting rooms, computer labs, activity rooms and halls, and lets staff and administrators manage them.
 
-> This repository contains analysis and design documents only. It contains no application code, test cases or UI designs.
+This repository contains the analysis and design documents, plus a simple **Python console application** that implements the design (see [`app/`](app/README.md)). It contains no test cases or UI designs.
 
 ## Contents
 
@@ -35,7 +35,8 @@ makanak/
 ├── README.md
 ├── docs/        numbered sections (Markdown)
 ├── diagrams/    PlantUML (.puml) and Mermaid (.mmd) sources
-└── database/    schema.sql (PostgreSQL schema design)
+├── database/    schema.sql (PostgreSQL schema design)
+└── app/         Python console application (SQLite)
 ```
 
 ## Rendering the diagrams
@@ -48,3 +49,12 @@ makanak/
 - Booking is **instant** for `AUTO` spaces and requires **staff approval** only for `REQUIRES_APPROVAL` spaces.
 - Booking statuses: `PENDING`, `CONFIRMED`, `REJECTED`, `CANCELLED`.
 - Double booking is prevented by an overlap check in the application and a PostgreSQL exclusion constraint in the database.
+
+## Run the application
+
+```bash
+cd app
+python main.py
+```
+
+Demo accounts and details are in [app/README.md](app/README.md).
