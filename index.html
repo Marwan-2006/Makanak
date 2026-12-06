@@ -111,7 +111,7 @@ hello:"Hello",unassigned:"Unassigned",newPw:"Password"}};
 
 /* ---------- storage ---------- */
 const KEY="makanak_db_v1",SKEY="makanak_session",LKEY="makanak_lang";
-let DB=null,ME=null,LANG=localStorage.getItem(LKEY)||"ar",TAB=null,RES=null,SQ={};
+let DB=null,ME=null,LANG=localStorage.getItem(LKEY)||"en",TAB=null,RES=null,SQ={};
 const t=k=>(I[LANG][k]??k);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(DB));
