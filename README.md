@@ -58,3 +58,9 @@ python main.py
 ```
 
 Demo accounts and details are in [app/README.md](app/README.md).
+
+## Web App (GitHub Pages)
+
+`index.html` is a complete browser-based version of Makanak (Arabic + English): sign up, sign in, search, book, approve/reject, and admin tools. Data is stored in the browser (localStorage). Open `index.html` or use the GitHub Pages link of this repository.
+
+Demo accounts: `A0001` / `admin123` (admin), `S1001` / `staff123` (staff), `20240001` / `student123` (student).

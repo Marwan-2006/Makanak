@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makanak – مكانك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#1d2b2a;--mute:#6b7773;--line:#e4dccb;--pri:#0f5c55;--pri-ink:#fff;--acc:#e0892b;--ok:#2f7d4f;--warn:#b9791a;--bad:#b0402f;--sh:0 1px 2px rgba(29,43,42,.06),0 6px 18px rgba(29,43,42,.06)}
+@media(prefers-color-scheme:dark){:root{--bg:#141b1a;--card:#1c2625;--ink:#ece8dd;--mute:#9aa8a4;--line:#2d3a38;--pri:#3fb3a6;--pri-ink:#0b1514;--acc:#f0a050;--ok:#5fc08a;--warn:#e0a84a;--bad:#e8806e;--sh:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,system-ui,sans-serif;line-height:1.6}
+header{background:var(--pri);color:var(--pri-ink);padding:.7rem 1rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+header .brand{font-weight:800;font-size:1.3rem;letter-spacing:.3px}
+header .brand small{font-weight:400;opacity:.8;font-size:.8rem;margin-inline-start:.5rem}
+header .sp{flex:1}
+header button{background:rgba(255,255,255,.15);color:inherit;border:0;border-radius:8px;padding:.35rem .8rem;font:inherit;cursor:pointer}
+header button:hover{background:rgba(255,255,255,.28)}
+main{max-width:1000px;margin:1.2rem auto;padding:0 1rem 3rem}
+nav.tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem;border-bottom:2px solid var(--line)}
+nav.tabs button{background:none;border:0;padding:.6rem 1rem;font:inherit;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;font-weight:600}
+nav.tabs button.on{color:var(--pri);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem 1.2rem;box-shadow:var(--sh);margin-bottom:.9rem}
+h2{margin:.2rem 0 .8rem;font-size:1.25rem}h3{margin:0 0 .3rem;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.7rem;align-items:end}
+label{display:block;font-size:.85rem;color:var(--mute);font-weight:600}
+input,select,textarea{width:100%;padding:.5rem .6rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;margin-top:.2rem}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
+.btn{background:var(--pri);color:var(--pri-ink);border:0;border-radius:8px;padding:.5rem 1.1rem;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}.btn.sec{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+.btn.bad{background:var(--bad);color:#fff}.btn.sm{padding:.25rem .7rem;font-size:.85rem}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}.row.sb{justify-content:space-between}
+.tag{display:inline-block;padding:.05rem .6rem;border-radius:99px;font-size:.78rem;font-weight:700;border:1px solid currentColor}
+.CONFIRMED,.ok{color:var(--ok)}.PENDING,.warn{color:var(--warn)}.REJECTED,.CANCELLED,.bad{color:var(--bad)}
+.mute{color:var(--mute);font-size:.88rem}
+table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:.5rem .4rem;border-bottom:1px solid var(--line);font-size:.92rem;vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.auth{max-width:420px;margin:2rem auto}
+.toast{position:fixed;bottom:1rem;inset-inline:1rem;max-width:420px;margin:auto;background:var(--ink);color:var(--bg);padding:.7rem 1rem;border-radius:10px;z-index:99;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.toast.err{background:var(--bad);color:#fff}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:560px;width:94%;padding:1.2rem}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dot{background:var(--acc);color:#fff;border-radius:99px;padding:0 .45rem;font-size:.75rem;margin-inline-start:.3rem}
+.unread{border-inline-start:4px solid var(--acc)}
+.sched{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:.4rem;align-items:center}
+footer{text-align:center;color:var(--mute);font-size:.8rem;padding:1rem}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Makanak <small id="tag"></small></div><div class="sp"></div>
+  <span id="who"></span>
+  <button id="langBtn" onclick="A.lang()"></button>
+  <button id="outBtn" onclick="A.logout()" hidden></button>
+</header>
+<main id="app"></main>
+<footer id="foot"></footer>
+<dialog id="dlg"></dialog>
+<script>
+"use strict";
+/* ---------- i18n ---------- */
+const I={
+ar:{tag:"مكانك – احجز مكانك في الجامعة",foot:"مشروع هندسة البرمجيات – البيانات محفوظة في متصفحك فقط",login:"تسجيل الدخول",register:"إنشاء حساب",logout:"خروج",uid:"الرقم الجامعي",pw:"كلمة المرور",name:"الاسم الكامل",pw2:"تأكيد كلمة المرور",
+demo:"حسابات تجريبية: مدير A0001 / admin123 — موظف S1001 / staff123 — طالب 20240001 / student123",
+badLogin:"بيانات الدخول غير صحيحة",inactive:"الحساب موقوف",exists:"الرقم الجامعي مستخدم من قبل",pwMis:"كلمتا المرور غير متطابقتين",pwShort:"كلمة المرور 6 أحرف على الأقل",needAll:"أكمل كل الحقول",
+registered:"تم إنشاء الحساب، مرحباً بك",
+search:"بحث وحجز",mine:"حجوزاتي",notifs:"الإشعارات",spaces:"المساحات",bookings:"الحجوزات",users:"المستخدمون",assign:"المسؤولون",settings:"الإعدادات",logs:"سجل النشاط",
+date:"التاريخ",from:"من",to:"إلى",type:"النوع",any:"الكل",mincap:"أقل سعة",building:"المبنى",go:"بحث",
+STUDY:"غرفة مذاكرة",MEETING:"غرفة اجتماعات",ACTIVITY:"غرفة أنشطة",LAB:"معمل حاسب",HALL:"قاعة",
+AUTO:"حجز فوري",REQUIRES_APPROVAL:"يحتاج موافقة",CONFIRMED:"مؤكد",PENDING:"معلّق",REJECTED:"مرفوض",CANCELLED:"ملغي",
+cap:"السعة",floor:"الدور",fac:"التجهيزات",book:"احجز",none:"لا توجد نتائج",noData:"لا توجد بيانات",
+attendees:"عدد الحاضرين",purpose:"الغرض",confirm:"تأكيد الحجز",cancel:"إلغاء",close:"إغلاق",cancelBk:"إلغاء الحجز",
+space:"المساحة",when:"الموعد",status:"الحالة",student:"الطالب",actions:"إجراء",reason:"السبب",
+approve:"موافقة",reject:"رفض",addSpace:"إضافة مساحة",edit:"تعديل",save:"حفظ",activate:"تفعيل",deactivate:"إيقاف",active:"مفعّل",inactiveL:"موقوف",
+sname:"اسم المساحة",approval:"وضع الموافقة",schedule:"جدول الإتاحة الأسبوعي",facHint:"التجهيزات (مفصولة بفاصلة)",
+days:["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"],
+role:"الدور",STUDENT:"طالب",STAFF:"موظف",ADMIN:"مدير",addUser:"إضافة مستخدم",responsible:"المسؤول",
+maxDur:"أقصى مدة للحجز (ساعات)",window:"أقصى مدة للحجز المسبق (أيام)",maxAct:"أقصى عدد حجوزات نشطة للطالب",cancelDl:"آخر موعد للإلغاء (ساعات قبل البدء)",
+saved:"تم الحفظ",time:"الوقت",user:"المستخدم",action:"العملية",details:"التفاصيل",markRead:"تحديد الكل كمقروء",
+e_time:"وقت النهاية يجب أن يكون بعد البداية",e_past:"لا يمكن الحجز في الماضي",e_dur:"المدة تتجاوز الحد الأقصى المسموح",e_win:"الموعد أبعد من فترة الحجز المسبق المسموحة",
+e_cnt:"وصلت للحد الأقصى من الحجوزات النشطة",e_cap:"عدد الحاضرين أكبر من سعة المكان",e_slot:"الفترة خارج مواعيد إتاحة المساحة",e_conf:"الفترة محجوزة بالفعل",
+e_inact:"المساحة غير مفعّلة",e_late:"فات آخر موعد للإلغاء",e_dec:"هذا الحجز لم يعد معلّقاً",e_num:"أدخل أرقاماً صحيحة",e_nope:"غير مسموح",
+booked:"تم الحجز",pendingMsg:"تم إرسال الطلب وبانتظار موافقة المسؤول",cancelled:"تم الإلغاء",
+n_conf:"تم تأكيد حجزك",n_pend:"حجزك قيد المراجعة",n_rej:"تم رفض حجزك",n_can:"تم إلغاء حجزك",n_new:"طلب حجز جديد بانتظار موافقتك",
+hello:"أهلاً",unassigned:"غير معيّن",newPw:"كلمة المرور"},
+en:{tag:"Your Place on Campus",foot:"Software Engineering project – data is stored in your browser only",login:"Sign in",register:"Create account",logout:"Sign out",uid:"University ID",pw:"Password",name:"Full name",pw2:"Confirm password",
+demo:"Demo accounts: Admin A0001 / admin123 — Staff S1001 / staff123 — Student 20240001 / student123",
+badLogin:"Wrong ID or password",inactive:"Account is deactivated",exists:"This ID is already registered",pwMis:"Passwords do not match",pwShort:"Password must be at least 6 characters",needAll:"Please fill in all fields",
+registered:"Account created. Welcome!",
+search:"Search & Book",mine:"My Bookings",notifs:"Notifications",spaces:"Spaces",bookings:"Bookings",users:"Users",assign:"Responsibility",settings:"Settings",logs:"Activity Log",
+date:"Date",from:"From",to:"To",type:"Type",any:"Any",mincap:"Min capacity",building:"Building",go:"Search",
+STUDY:"Study room",MEETING:"Meeting room",ACTIVITY:"Activity room",LAB:"Computer lab",HALL:"Hall",
+AUTO:"Instant",REQUIRES_APPROVAL:"Needs approval",CONFIRMED:"Confirmed",PENDING:"Pending",REJECTED:"Rejected",CANCELLED:"Cancelled",
+cap:"Capacity",floor:"Floor",fac:"Facilities",book:"Book",none:"No results",noData:"Nothing here yet",
+attendees:"Attendees",purpose:"Purpose",confirm:"Confirm booking",cancel:"Cancel",close:"Close",cancelBk:"Cancel booking",
+space:"Space",when:"When",status:"Status",student:"Student",actions:"Actions",reason:"Reason",
+approve:"Approve",reject:"Reject",addSpace:"Add space",edit:"Edit",save:"Save",activate:"Activate",deactivate:"Deactivate",active:"Active",inactiveL:"Inactive",
+sname:"Space name",approval:"Approval mode",schedule:"Weekly availability",facHint:"Facilities (comma separated)",
+days:["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+role:"Role",STUDENT:"Student",STAFF:"Staff",ADMIN:"Admin",addUser:"Add user",responsible:"Responsible staff",
+maxDur:"Max booking duration (hours)",window:"Advance booking window (days)",maxAct:"Max active bookings per student",cancelDl:"Cancellation deadline (hours before start)",
+saved:"Saved",time:"Time",user:"User",action:"Action",details:"Details",markRead:"Mark all read",
+e_time:"End time must be after start time",e_past:"Cannot book in the past",e_dur:"Duration exceeds the maximum allowed",e_win:"Too far in advance",
+e_cnt:"You reached the maximum of active bookings",e_cap:"Attendees exceed the space capacity",e_slot:"Outside the space's opening hours",e_conf:"This time is already booked",
+e_inact:"Space is not active",e_late:"Cancellation deadline has passed",e_dec:"This booking is no longer pending",e_num:"Enter valid numbers",e_nope:"Not allowed",
+booked:"Booked!",pendingMsg:"Request sent, waiting for approval",cancelled:"Cancelled",
+n_conf:"Your booking is confirmed",n_pend:"Your booking is awaiting approval",n_rej:"Your booking was rejected",n_can:"Your booking was cancelled",n_new:"New booking request awaiting your approval",
+hello:"Hello",unassigned:"Unassigned",newPw:"Password"}};
+
+/* ---------- storage ---------- */
+const KEY="makanak_db_v1",SKEY="makanak_session",LKEY="makanak_lang";
+let DB=null,ME=null,LANG=localStorage.getItem(LKEY)||"ar",TAB=null,RES=null,SQ={};
+const t=k=>(I[LANG][k]??k);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const save=()=>localStorage.setItem(KEY,JSON.stringify(DB));
+const nid=()=>DB.seq++;
+async function hash(pw,salt){const s=salt+":"+pw;
+  try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+  catch(e){let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return"f"+h}}
+const pad=n=>String(n).padStart(2,"0");
+const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const loc=()=>LANG==="ar"?"ar-EG":"en-GB";
+const fmt=iso=>new Date(iso).toLocaleString(loc(),{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const fmtT=iso=>new Date(iso).toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit"});
+const mins=hhmm=>{const[a,b]=hhmm.split(":").map(Number);return a*60+b};
+
+async function seed(){
+  DB={seq:100,users:[],spaces:[],slots:[],bookings:[],notifs:[],logs:[],
+      settings:{maxDuration:3,advanceDays:14,maxActive:3,cancelHours:2}};
+  const mk=async(id,name,role,pw)=>DB.users.push({id,name,role,active:true,hash:await hash(pw,id)});
+  await mk("A0001","Admin","ADMIN","admin123");
+  await mk("S1001","Dr. Hala Mostafa","STAFF","staff123");
+  await mk("S1002","Eng. Karim Adel","STAFF","staff123");
+  await mk("20240001","Ahmed Samir","STUDENT","student123");
+  await mk("20240002","Mariam Hassan","STUDENT","student123");
+  const sp=[["Study Room 101","STUDY","Library","1",6,"Whiteboard, Power outlets","AUTO","S1001"],
+   ["Study Room 102","STUDY","Library","1",8,"Whiteboard, AC","AUTO","S1001"],
+   ["Quiet Room 201","STUDY","Library","2",4,"Silent zone","AUTO","S1001"],
+   ["Meeting Room A","MEETING","Admin Building","2",12,"Projector, Video call kit","AUTO","S1002"],
+   ["Activity Room","ACTIVITY","Student Affairs","0",30,"Sound system, Stage","AUTO","S1002"],
+   ["Computer Lab 1","LAB","Engineering","3",40,"40 PCs, Projector","REQUIRES_APPROVAL","S1002"],
+   ["Computer Lab 2","LAB","Engineering","3",30,"30 PCs, AC","REQUIRES_APPROVAL","S1002"],
+   ["Main Hall","HALL","Main Building","0",300,"Stage, Sound system, Projector","REQUIRES_APPROVAL","S1001"]];
+  for(const s of sp){const id=nid();
+    DB.spaces.push({id,name:s[0],type:s[1],building:s[2],floor:s[3],capacity:s[4],facilities:s[5],approval:s[6],responsibleId:s[7],active:true});
+    for(const d of [0,1,2,3,4])DB.slots.push({id:nid(),spaceId:id,day:d,open:"08:00",close:"20:00"});}
+  save();
+}
+async function init(){
+  try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!DB||!DB.users)await seed();
+  const sid=localStorage.getItem(SKEY);ME=DB.users.find(u=>u.id===sid&&u.active)||null;
+  render();
+}
+
+/* ---------- domain ---------- */
+const log=(a,d)=>{DB.logs.push({id:nid(),ts:new Date().toISOString(),userId:ME?ME.id:"-",action:a,details:d})};
+const notify=(uid,key,bk)=>{DB.notifs.push({id:nid(),userId:uid,key,bookingId:bk,ts:new Date().toISOString(),read:false})};
+const space=id=>DB.spaces.find(s=>s.id===id);
+const user=id=>DB.users.find(u=>u.id===id);
+const slotFor=(sp,sIso,eIso)=>{
+  const s=new Date(sIso),e=new Date(eIso);if(dstr(s)!==dstr(e))return null;
+  const a=s.getHours()*60+s.getMinutes(),b=e.getHours()*60+e.getMinutes();
+  return DB.slots.find(x=>x.spaceId===sp&&x.day===s.getDay()&&mins(x.open)<=a&&b<=mins(x.close))||null};
+const conflict=(sp,sIso,eIso,ignore)=>DB.bookings.some(b=>b.spaceId===sp&&b.id!==ignore&&["CONFIRMED","PENDING"].includes(b.status)&&b.start<eIso&&sIso<b.end);
+const isActive=b=>["CONFIRMED","PENDING"].includes(b.status)&&b.end>new Date().toISOString().slice(0,16);
+
+function validate(spId,sIso,eIso,n,studentId){
+  const S=DB.settings,sp=space(spId);const now=new Date(),s=new Date(sIso),e=new Date(eIso);
+  if(!sp||!sp.active)return"e_inact";
+  if(!(e>s))return"e_time";
+  if(s<now)return"e_past";
+  if((e-s)/36e5>S.maxDuration)return"e_dur";
+  if((s-now)/864e5>S.advanceDays)return"e_win";
+  if(DB.bookings.filter(b=>b.studentId===studentId&&isActive(b)).length>=S.maxActive)return"e_cnt";
+  if(n>sp.capacity)return"e_cap";
+  if(!slotFor(spId,sIso,eIso))return"e_slot";
+  if(conflict(spId,sIso,eIso))return"e_conf";
+  return null}
+
+/* ---------- UI helpers ---------- */
+function toast(msg,err){const d=document.createElement("div");d.className="toast"+(err?" err":"");d.textContent=msg;document.body.append(d);setTimeout(()=>d.remove(),3200)}
+const tag=s=>`<span class="tag ${s}">${t(s)}</span>`;
+const typeOpts=sel=>["STUDY","MEETING","ACTIVITY","LAB","HALL"].map(k=>`<option value="${k}" ${sel===k?"selected":""}>${t(k)}</option>`).join("");
+const unread=()=>DB.notifs.filter(n=>n.userId===ME.id&&!n.read).length;
+function modal(html){const d=$("#dlg");d.innerHTML=html;if(!d.open)d.showModal()}
+const $=s=>document.querySelector(s);
+const closeM=()=>$("#dlg").close();
+const val=id=>document.getElementById(id).value;
+
+/* ---------- render ---------- */
+function render(){
+  document.documentElement.lang=LANG;document.documentElement.dir=LANG==="ar"?"rtl":"ltr";
+  $("#tag").textContent=t("tag");$("#foot").textContent=t("foot");
+  $("#langBtn").textContent=LANG==="ar"?"English":"العربية";
+  $("#outBtn").hidden=!ME;$("#outBtn").textContent=t("logout");
+  $("#who").textContent=ME?`${ME.name} · ${t(ME.role)}`:"";
+  const app=$("#app");
+  if(!ME){app.innerHTML=authView();return}
+  const tabs=ME.role==="STUDENT"?["search","mine","notifs"]:ME.role==="STAFF"?["spaces","bookings","notifs"]:["users","assign","settings","logs"];
+  if(!tabs.includes(TAB))TAB=tabs[0];
+  const nav=`<nav class="tabs">${tabs.map(k=>`<button class="${k===TAB?"on":""}" onclick="A.tab('${k}')">${t(k)}${k==="notifs"&&unread()?`<span class="dot">${unread()}</span>`:""}</button>`).join("")}</nav>`;
+  app.innerHTML=nav+({search:vSearch,mine:vMine,notifs:vNotifs,spaces:vSpaces,bookings:vBookings,users:vUsers,assign:vAssign,settings:vSettings,logs:vLogs})[TAB]();
+}
+function authView(){
+  const reg=SQ.reg;
+  return `<div class="card auth"><nav class="tabs"><button class="${reg?"":"on"}" onclick="A.authTab(false)">${t("login")}</button><button class="${reg?"on":""}" onclick="A.authTab(true)">${t("register")}</button></nav>
+  ${reg?`<label>${t("name")}<input id="f_name" autocomplete="name"></label><br>`:""}
+  <label>${t("uid")}<input id="f_id" autocomplete="username" inputmode="text"></label><br>
+  <label>${t("pw")}<input id="f_pw" type="password" autocomplete="${reg?"new-password":"current-password"}"></label><br>
+  ${reg?`<label>${t("pw2")}<input id="f_pw2" type="password" autocomplete="new-password"></label><br>`:""}
+  <button class="btn" style="width:100%" onclick="A.${reg?"doReg":"doLogin"}()">${t(reg?"register":"login")}</button>
+  <p class="mute">${t("demo")}</p></div>`}
+
+function vSearch(){
+  const q=SQ.q||{date:dstr(new Date()),from:"10:00",to:"12:00",type:"",cap:"",bld:""};
+  const blds=[...new Set(DB.spaces.map(s=>s.building))];
+  let h=`<div class="card"><h2>${t("search")}</h2><div class="grid">
+  <label>${t("date")}<input id="q_date" type="date" value="${q.date}"></label>
+  <label>${t("from")}<input id="q_from" type="time" step="900" value="${q.from}"></label>
+  <label>${t("to")}<input id="q_to" type="time" step="900" value="${q.to}"></label>
+  <label>${t("type")}<select id="q_type"><option value="">${t("any")}</option>${typeOpts(q.type)}</select></label>
+  <label>${t("mincap")}<input id="q_cap" type="number" min="1" value="${q.cap}"></label>
+  <label>${t("building")}<select id="q_bld"><option value="">${t("any")}</option>${blds.map(b=>`<option ${q.bld===b?"selected":""}>${esc(b)}</option>`).join("")}</select></label>
+  <button class="btn" onclick="A.search()">${t("go")}</button></div></div>`;
+  if(RES){h+=RES.length?RES.map(s=>`<div class="card row sb"><div><h3>${esc(s.name)} ${tag(s.approval==="AUTO"?"CONFIRMED":"PENDING").replace(/>.*?</,">"+t(s.approval)+"<")}</h3>
+    <div class="mute">${t(s.type)} · ${esc(s.building)} · ${t("floor")} ${esc(s.floor)} · ${t("cap")} ${s.capacity}</div>
+    <div class="mute">${esc(s.facilities)}</div></div><button class="btn" onclick="A.bookDlg(${s.id})">${t("book")}</button></div>`).join(""):`<div class="card mute">${t("none")}</div>`}
+  return h}
+
+function bkTable(list,mode){
+  if(!list.length)return`<div class="card mute">${t("noData")}</div>`;
+  return`<div class="card" style="overflow-x:auto"><table><tr><th>${t("space")}</th>${mode!=="mine"?`<th>${t("student")}</th>`:""}<th>${t("when")}</th><th>${t("status")}</th><th></th></tr>
+  ${list.map(b=>{const sp=space(b.spaceId),st=user(b.studentId);let act="";
+   if(mode==="mine"&&["CONFIRMED","PENDING"].includes(b.status)&&b.end>new Date().toISOString())act=`<button class="btn bad sm" onclick="A.cancelBk(${b.id})">${t("cancelBk")}</button>`;
+   if(mode==="staff"){if(b.status==="PENDING")act=`<button class="btn sm" onclick="A.decide(${b.id},true)">${t("approve")}</button> <button class="btn bad sm" onclick="A.decide(${b.id},false)">${t("reject")}</button>`;
+     else if(b.status==="CONFIRMED"&&b.end>new Date().toISOString())act=`<button class="btn bad sm" onclick="A.staffCancel(${b.id})">${t("cancelBk")}</button>`}
+   return`<tr><td>${esc(sp?sp.name:"?")}<div class="mute">${esc(b.purpose||"")} (${b.attendees})</div></td>${mode!=="mine"?`<td>${esc(st?st.name:b.studentId)}</td>`:""}
+   <td>${fmt(b.start)} → ${fmtT(b.end)}</td><td>${tag(b.status)}${b.reason?`<div class="mute">${esc(b.reason)}</div>`:""}</td><td>${act}</td></tr>`}).join("")}</table></div>`}
+const vMine=()=>`<h2>${t("mine")}</h2>`+bkTable(DB.bookings.filter(b=>b.studentId===ME.id).sort((a,b)=>b.start.localeCompare(a.start)),"mine");
+function vBookings(){const mine=DB.spaces.filter(s=>s.responsibleId===ME.id).map(s=>s.id);
+  return`<h2>${t("bookings")}</h2>`+bkTable(DB.bookings.filter(b=>mine.includes(b.spaceId)).sort((a,b)=>(a.status==="PENDING"?0:1)-(b.status==="PENDING"?0:1)||b.start.localeCompare(a.start)),"staff")}
+function vNotifs(){const L=DB.notifs.filter(n=>n.userId===ME.id).sort((a,b)=>b.ts.localeCompare(a.ts));
+  return`<div class="row sb"><h2>${t("notifs")}</h2>${L.some(n=>!n.read)?`<button class="btn sec sm" onclick="A.readAll()">${t("markRead")}</button>`:""}</div>`+
+  (L.length?L.map(n=>{const b=DB.bookings.find(x=>x.id===n.bookingId),sp=b&&space(b.spaceId);
+   return`<div class="card ${n.read?"":"unread"}"><b>${t(n.key)}</b><div class="mute">${sp?esc(sp.name)+" · "+fmt(b.start):""} — ${fmt(n.ts)}</div></div>`}).join(""):`<div class="card mute">${t("noData")}</div>`)}
+
+function vSpaces(){const L=DB.spaces.filter(s=>s.responsibleId===ME.id);
+  return`<div class="row sb"><h2>${t("spaces")}</h2><button class="btn" onclick="A.spaceDlg()">+ ${t("addSpace")}</button></div>`+
+  (L.length?L.map(s=>`<div class="card row sb"><div><h3>${esc(s.name)} <span class="tag ${s.active?"ok":"bad"}">${t(s.active?"active":"inactiveL")}</span></h3>
+  <div class="mute">${t(s.type)} · ${esc(s.building)} · ${t("cap")} ${s.capacity} · ${t(s.approval)}</div></div>
+  <div class="row"><button class="btn sec sm" onclick="A.spaceDlg(${s.id})">${t("edit")}</button>
+  <button class="btn sec sm" onclick="A.toggleSpace(${s.id})">${t(s.active?"deactivate":"activate")}</button></div></div>`).join(""):`<div class="card mute">${t("noData")}</div>`)}
+
+function vUsers(){return`<div class="row sb"><h2>${t("users")}</h2><button class="btn" onclick="A.userDlg()">+ ${t("addUser")}</button></div>
+  <div class="card" style="overflow-x:auto"><table><tr><th>${t("uid")}</th><th>${t("name")}</th><th>${t("role")}</th><th>${t("status")}</th><th></th></tr>
+  ${DB.users.map(u=>`<tr><td>${esc(u.id)}</td><td>${esc(u.name)}</td><td>${t(u.role)}</td><td><span class="tag ${u.active?"ok":"bad"}">${t(u.active?"active":"inactiveL")}</span></td>
+  <td>${u.id!==ME.id?`<button class="btn sec sm" onclick="A.toggleUser('${esc(u.id)}')">${t(u.active?"deactivate":"activate")}</button>`:""}</td></tr>`).join("")}</table></div>`}
+function vAssign(){const staff=DB.users.filter(u=>u.role==="STAFF"&&u.active);
+  return`<h2>${t("assign")}</h2><div class="card" style="overflow-x:auto"><table><tr><th>${t("space")}</th><th>${t("type")}</th><th>${t("responsible")}</th></tr>
+  ${DB.spaces.map(s=>`<tr><td>${esc(s.name)}</td><td>${t(s.type)}</td><td><select onchange="A.assign(${s.id},this.value)">
+  ${staff.map(u=>`<option value="${esc(u.id)}" ${u.id===s.responsibleId?"selected":""}>${esc(u.name)}</option>`).join("")}
+  ${staff.some(u=>u.id===s.responsibleId)?"":`<option selected value="">${t("unassigned")}</option>`}</select></td></tr>`).join("")}</table></div>`}
+function vSettings(){const S=DB.settings;
+  return`<h2>${t("settings")}</h2><div class="card"><div class="grid">
+  <label>${t("maxDur")}<input id="s_a" type="number" step="0.5" min="0.5" value="${S.maxDuration}"></label>
+  <label>${t("window")}<input id="s_b" type="number" min="1" value="${S.advanceDays}"></label>
+  <label>${t("maxAct")}<input id="s_c" type="number" min="1" value="${S.maxActive}"></label>
+  <label>${t("cancelDl")}<input id="s_d" type="number" min="0" step="0.5" value="${S.cancelHours}"></label>
+  <button class="btn" onclick="A.saveSettings()">${t("save")}</button></div></div>`}
+function vLogs(){const L=[...DB.logs].reverse().slice(0,200);
+  return`<h2>${t("logs")}</h2><div class="card" style="overflow-x:auto"><table><tr><th>${t("time")}</th><th>${t("user")}</th><th>${t("action")}</th><th>${t("details")}</th></tr>
+  ${L.map(l=>`<tr><td>${fmt(l.ts)}</td><td>${esc(l.userId)}</td><td>${esc(l.action)}</td><td>${esc(l.details)}</td></tr>`).join("")}</table></div>`}
+
+/* ---------- actions ---------- */
+const A={
+ lang(){LANG=LANG==="ar"?"en":"ar";localStorage.setItem(LKEY,LANG);render()},
+ tab(k){TAB=k;render()},
+ authTab(r){SQ.reg=r;render()},
+ async doLogin(){const id=val("f_id").trim(),pw=val("f_pw");const u=DB.users.find(x=>x.id===id);
+  if(!u||u.hash!==await hash(pw,u.id))return toast(t("badLogin"),1);
+  if(!u.active)return toast(t("inactive"),1);
+  ME=u;localStorage.setItem(SKEY,u.id);log("LOGIN",u.id);save();TAB=null;RES=null;render()},
+ async doReg(){const id=val("f_id").trim(),nm=val("f_name").trim(),pw=val("f_pw"),pw2=val("f_pw2");
+  if(!id||!nm||!pw)return toast(t("needAll"),1);
+  if(pw.length<6)return toast(t("pwShort"),1);
+  if(pw!==pw2)return toast(t("pwMis"),1);
+  if(DB.users.some(u=>u.id.toLowerCase()===id.toLowerCase()))return toast(t("exists"),1);
+  const u={id,name:nm,role:"STUDENT",active:true,hash:await hash(pw,id)};DB.users.push(u);ME=u;
+  localStorage.setItem(SKEY,id);log("REGISTER",id);save();SQ.reg=false;TAB=null;toast(t("registered"));render()},
+ logout(){log("LOGOUT",ME.id);save();ME=null;localStorage.removeItem(SKEY);RES=null;render()},
+ search(){const q={date:val("q_date"),from:val("q_from"),to:val("q_to"),type:val("q_type"),cap:val("q_cap"),bld:val("q_bld")};SQ.q=q;
+  if(!q.date||!q.from||!q.to||q.to<=q.from)return toast(t("e_time"),1);
+  const s=`${q.date}T${q.from}`,e=`${q.date}T${q.to}`;
+  RES=DB.spaces.filter(x=>x.active&&(!q.type||x.type===q.type)&&(!q.bld||x.building===q.bld)&&(!q.cap||x.capacity>=+q.cap)&&slotFor(x.id,s,e)&&!conflict(x.id,s,e));render()},
+ bookDlg(id){const sp=space(id),q=SQ.q;
+  modal(`<h2>${esc(sp.name)}</h2><p class="mute">${t("date")}: ${q.date} · ${q.from} → ${q.to} · ${t(sp.approval)}</p>
+  <label>${t("attendees")}<input id="b_n" type="number" min="1" max="${sp.capacity}" value="1"></label><br>
+  <label>${t("purpose")}<input id="b_p"></label><br>
+  <div class="row"><button class="btn" onclick="A.book(${id})">${t("confirm")}</button><button class="btn sec" onclick="closeM()">${t("cancel")}</button></div>`)},
+ book(id){const q=SQ.q,s=`${q.date}T${q.from}`,e=`${q.date}T${q.to}`,n=parseInt(val("b_n"));
+  if(!n||n<1)return toast(t("e_num"),1);
+  const err=validate(id,s,e,n,ME.id);if(err)return toast(t(err),1);
+  const sp=space(id),st=sp.approval==="AUTO"?"CONFIRMED":"PENDING";
+  const b={id:nid(),studentId:ME.id,spaceId:id,start:s,end:e,attendees:n,purpose:val("b_p").trim(),status:st,reason:"",createdAt:new Date().toISOString()};
+  DB.bookings.push(b);notify(ME.id,st==="CONFIRMED"?"n_conf":"n_pend",b.id);
+  if(st==="PENDING"&&sp.responsibleId)notify(sp.responsibleId,"n_new",b.id);
+  log("BOOKING_CREATE",`#${b.id} ${sp.name} ${s} ${st}`);save();closeM();RES=null;TAB="mine";
+  toast(t(st==="CONFIRMED"?"booked":"pendingMsg"));render()},
+ cancelBk(id){const b=DB.bookings.find(x=>x.id===id);
+  if(!b||b.studentId!==ME.id)return toast(t("e_nope"),1);
+  if(new Date(b.start)-new Date()<DB.settings.cancelHours*36e5)return toast(t("e_late"),1);
+  b.status="CANCELLED";notify(ME.id,"n_can",id);log("BOOKING_CANCEL",`#${id} by student`);save();toast(t("cancelled"));render()},
+ decide(id,ok){const b=DB.bookings.find(x=>x.id===id),sp=b&&space(b.spaceId);
+  if(!b||sp.responsibleId!==ME.id)return toast(t("e_nope"),1);
+  if(b.status!=="PENDING")return toast(t("e_dec"),1);
+  if(ok){b.status="CONFIRMED";notify(b.studentId,"n_conf",id)}
+  else{const r=prompt(t("reason"))||"";b.status="REJECTED";b.reason=r;notify(b.studentId,"n_rej",id)}
+  log(ok?"BOOKING_APPROVE":"BOOKING_REJECT",`#${id}`);save();render()},
+ staffCancel(id){const b=DB.bookings.find(x=>x.id===id),sp=b&&space(b.spaceId);
+  if(!b||sp.responsibleId!==ME.id)return toast(t("e_nope"),1);
+  const r=prompt(t("reason"))||"";b.status="CANCELLED";b.reason=r;notify(b.studentId,"n_can",id);
+  log("BOOKING_CANCEL",`#${id} by staff`);save();render()},
+ readAll(){DB.notifs.filter(n=>n.userId===ME.id).forEach(n=>n.read=true);save();render()},
+ spaceDlg(id){const s=id?space(id):{name:"",type:"STUDY",building:"",floor:"0",capacity:10,facilities:"",approval:"AUTO"};
+  const slots=d=>DB.slots.find(x=>x.spaceId===id&&x.day===d);
+  modal(`<h2>${t(id?"edit":"addSpace")}</h2><div class="grid">
+  <label>${t("sname")}<input id="sp_n" value="${esc(s.name)}"></label>
+  <label>${t("type")}<select id="sp_t">${typeOpts(s.type)}</select></label>
+  <label>${t("building")}<input id="sp_b" value="${esc(s.building)}"></label>
+  <label>${t("floor")}<input id="sp_f" value="${esc(s.floor)}"></label>
+  <label>${t("cap")}<input id="sp_c" type="number" min="1" value="${s.capacity}"></label>
+  <label>${t("approval")}<select id="sp_a"><option value="AUTO" ${s.approval==="AUTO"?"selected":""}>${t("AUTO")}</option><option value="REQUIRES_APPROVAL" ${s.approval!=="AUTO"?"selected":""}>${t("REQUIRES_APPROVAL")}</option></select></label></div><br>
+  <label>${t("facHint")}<input id="sp_fa" value="${esc(s.facilities)}"></label><br>
+  <h3>${t("schedule")}</h3>${[0,1,2,3,4,5,6].map(d=>{const sl=slots(d);const on=id?!!sl:d<=4;
+   return`<div class="sched"><label style="display:flex;gap:.4rem;align-items:center"><input style="width:auto;margin:0" type="checkbox" id="d_${d}" ${on?"checked":""}>${t("days")[d]}</label>
+   <input type="time" id="o_${d}" value="${sl?sl.open:"08:00"}"><input type="time" id="c_${d}" value="${sl?sl.close:"20:00"}"></div>`}).join("")}<br>
+  <div class="row"><button class="btn" onclick="A.saveSpace(${id||0})">${t("save")}</button><button class="btn sec" onclick="closeM()">${t("cancel")}</button></div>`)},
+ saveSpace(id){const nm=val("sp_n").trim(),cap=parseInt(val("sp_c"));if(!nm||!cap)return toast(t("needAll"),1);
+  const sched=[];for(let d=0;d<7;d++)if(document.getElementById("d_"+d).checked){const o=val("o_"+d),c=val("c_"+d);if(!o||!c||c<=o)return toast(t("e_time"),1);sched.push({day:d,open:o,close:c})}
+  let s=id?space(id):null;
+  if(!s){s={id:nid(),responsibleId:ME.id,active:true};DB.spaces.push(s)}
+  Object.assign(s,{name:nm,type:val("sp_t"),building:val("sp_b").trim(),floor:val("sp_f").trim(),capacity:cap,facilities:val("sp_fa").trim(),approval:val("sp_a")});
+  DB.slots=DB.slots.filter(x=>x.spaceId!==s.id);sched.forEach(x=>DB.slots.push({id:nid(),spaceId:s.id,...x}));
+  log(id?"SPACE_UPDATE":"SPACE_CREATE",nm);save();closeM();toast(t("saved"));render()},
+ toggleSpace(id){const s=space(id);s.active=!s.active;log("SPACE_TOGGLE",`${s.name} ${s.active}`);save();render()},
+ userDlg(){modal(`<h2>${t("addUser")}</h2><div class="grid">
+  <label>${t("uid")}<input id="u_id"></label><label>${t("name")}<input id="u_n"></label>
+  <label>${t("newPw")}<input id="u_p" type="password"></label>
+  <label>${t("role")}<select id="u_r"><option value="STUDENT">${t("STUDENT")}</option><option value="STAFF">${t("STAFF")}</option><option value="ADMIN">${t("ADMIN")}</option></select></label></div><br>
+  <div class="row"><button class="btn" onclick="A.addUser()">${t("save")}</button><button class="btn sec" onclick="closeM()">${t("cancel")}</button></div>`)},
+ async addUser(){const id=val("u_id").trim(),nm=val("u_n").trim(),pw=val("u_p");
+  if(!id||!nm||!pw)return toast(t("needAll"),1);if(pw.length<6)return toast(t("pwShort"),1);
+  if(DB.users.some(u=>u.id.toLowerCase()===id.toLowerCase()))return toast(t("exists"),1);
+  DB.users.push({id,name:nm,role:val("u_r"),active:true,hash:await hash(pw,id)});log("USER_CREATE",`${id} ${val("u_r")}`);save();closeM();toast(t("saved"));render()},
+ toggleUser(id){const u=user(id);u.active=!u.active;log("USER_TOGGLE",`${id} ${u.active}`);save();render()},
+ assign(sid,uid){const s=space(sid);s.responsibleId=uid;log("SPACE_ASSIGN",`${s.name} -> ${uid}`);save();toast(t("saved"))},
+ saveSettings(){const v=[val("s_a"),val("s_b"),val("s_c"),val("s_d")].map(Number);
+  if(v.some(x=>isNaN(x)||x<0)||!v[0]||!v[1]||!v[2])return toast(t("e_num"),1);
+  DB.settings={maxDuration:v[0],advanceDays:v[1],maxActive:v[2],cancelHours:v[3]};log("SETTINGS_UPDATE",JSON.stringify(DB.settings));save();toast(t("saved"))}
+};
+init();
+</script>
+</body>
+</html>
