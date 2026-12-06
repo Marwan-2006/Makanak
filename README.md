@@ -1,8 +1,8 @@
-# Makanak (مَكانك) – University Space Booking System
+# Makanak  – University Space Booking System
 
 Software Engineering **Analysis and Design** project: a centralized system that lets students at Egyptian universities find and book study rooms, meeting rooms, computer labs, activity rooms and halls, and lets staff and administrators manage them.
 
-This repository contains the analysis and design documents, plus a browser-based **web app** (`index.html`) that implements the design. It contains no test cases.
+This repository contains the analysis and design documents, plus a working browser-based **web app** ([`index.html`](index.html)) and the **database design** ([`database/schema.sql`](database/schema.sql)).
 
 ## Contents
 
@@ -28,15 +28,58 @@ This repository contains the analysis and design documents, plus a browser-based
 | Q | Conclusion | [docs/17-conclusion.md](docs/17-conclusion.md) |
 | – | Final consistency review | [docs/18-consistency-review.md](docs/18-consistency-review.md) |
 
+## Live demo
+
+Open the web app: **https://marwan-2006.github.io/Makanak/** (English by default, Arabic available with the language button).
+
+To run it locally, download the repository and open `index.html` in any browser. No installation is needed.
+
+Demo accounts:
+
+| Role | University ID | Password |
+|---|---|---|
+| Administrator | `A0001` | `admin123` |
+| Staff | `S1001` or `S1002` | `staff123` |
+| Student | `20240001` or `20240002` | `student123` |
+
+Students can also create their own account from the sign-up tab.
+
 ## Folder structure
 
 ```
-makanak/
+Makanak/
 ├── README.md
-├── docs/        numbered sections (Markdown)
-├── diagrams/    PlantUML (.puml) and Mermaid (.mmd) sources
-├── database/    schema.sql (PostgreSQL schema design)
-└── index.html   Web app (GitHub Pages)
+├── index.html   Web app (HTML/CSS/JavaScript, runs in the browser)
+├── docs/        Numbered analysis and design sections (Markdown)
+├── diagrams/    PlantUML (.puml) and Mermaid (.mmd) diagram sources
+└── database/    schema.sql (PostgreSQL schema design)
+```
+
+## Database
+
+The database design lives in [`database/schema.sql`](database/schema.sql). It is explained in [docs/14-erd.md](docs/14-erd.md) (ERD), [docs/15-database-design.md](docs/15-database-design.md) and [docs/16-data-dictionary.md](docs/16-data-dictionary.md).
+
+The web app follows the same data model. Each collection stored by the app maps to a table in the schema:
+
+| Web app data | Database table |
+|---|---|
+| Users (role `STUDENT`, `STAFF`, `ADMIN`) | `users`, `students`, `staff` |
+| Spaces | `spaces` (inside a `campuses` record) |
+| Weekly availability slots | `time_slots` |
+| Bookings (`CONFIRMED`, `PENDING`, `REJECTED`, `CANCELLED`) | `bookings` |
+| Notifications | `notifications` |
+| Activity log | `activity_logs` |
+| Booking rules (max duration, advance window, max active bookings, cancellation deadline) | `system_settings` |
+
+**Double booking.** In the schema, an `EXCLUDE USING gist` constraint on `bookings` rejects overlapping `PENDING` or `CONFIRMED` bookings for the same space, even if two students submit at the same moment. The web app applies the same rule in JavaScript before saving.
+
+**Important limitation.** GitHub Pages hosts static files only, so the web app cannot connect to a PostgreSQL server. It stores its data in the browser (`localStorage`), which means each browser has its own separate data. `schema.sql` is the design for a real deployment: a backend service connected to PostgreSQL would replace the browser storage and make the data shared between all users.
+
+To try the schema on its own:
+
+```bash
+createdb makanak
+psql makanak -f database/schema.sql
 ```
 
 ## Rendering the diagrams
@@ -48,10 +91,6 @@ makanak/
 
 - Booking is **instant** for `AUTO` spaces and requires **staff approval** only for `REQUIRES_APPROVAL` spaces.
 - Booking statuses: `PENDING`, `CONFIRMED`, `REJECTED`, `CANCELLED`.
-- Double booking is prevented by an overlap check in the application and a PostgreSQL exclusion constraint in the database.
-
-## Web App (GitHub Pages)
-
-`index.html` is a complete browser-based version of Makanak (Arabic + English): sign up, sign in, search, book, approve/reject, and admin tools. Data is stored in the browser (localStorage). Open `index.html` or use the GitHub Pages link of this repository.
-
-Demo accounts: `A0001` / `admin123` (admin), `S1001` / `staff123` (staff), `20240001` / `student123` (student).
+- Availability is a weekly recurring schedule of time slots per space.
+- System-wide booking rules are configurable by the Administrator.
+- Notifications are in-app only.
